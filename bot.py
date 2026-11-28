@@ -6,6 +6,7 @@ import os
 import random
 import re
 import string
+import time
 import urllib.parse
 import urllib.request
 
@@ -77,11 +78,18 @@ def increment_count(guild):
     return count
 
 
-def fetch_json(url):
+def fetch_json(url, attempts=3):
     # Some sites block Python's default User-Agent; send a generic one instead
     request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(request, timeout=20) as response:
-        return json.load(response)
+    # Retry so brief flakiness isn't counted as a failure; a real outage still fails every attempt
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                return json.load(response)
+        except Exception:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(10)
 
 
 def fetch_approval():

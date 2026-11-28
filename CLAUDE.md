@@ -27,7 +27,7 @@ Defined in `.env`:
 
 ## Design Notes
 - Admin commands are restricted by Discord user ID (`ADMIN_USER_ID`), not by role. The owner is a regular member with no special roles.
-- Live values in responses are best-effort; accuracy isn't critical. They refresh hourly (approval: ElectionsUSA average; gas: EIA weekly average), the last good value is kept if a fetch fails, and responses that need a value are skipped until it has loaded once. Three consecutive failures of the same value report `down` to Uptime Kuma with a "Live data" message.
+- Live values in responses are best-effort; accuracy isn't critical. They refresh hourly (approval: ElectionsUSA average; gas: EIA weekly average), each fetch tries up to 3 times before counting as failed, the last good value is kept if a fetch fails, and responses that need a value are skipped until it has loaded once. Three consecutive failures of the same value report `down` to Uptime Kuma with a "Live data" message.
 
 ## Testing
 Always run the tests (`python -m unittest`) after making changes. Consider whether a change needs new or updated tests in `test_bot.py`, but keep tests straightforward and short.

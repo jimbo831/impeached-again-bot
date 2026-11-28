@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from datetime import date
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import bot
 
@@ -61,6 +61,16 @@ class TestLiveValues(unittest.TestCase):
         eia = {"response": {"data": [{"value": "3.995"}]}}
         with patch.object(bot, "fetch_json", return_value=eia), patch.object(bot, "EIA_API_KEY", "key"):
             self.assertEqual(bot.fetch_gas_price(), "4.00")
+
+    def test_fetch_json_retries_after_timeout(self):
+        ok = MagicMock()
+        ok.__enter__.return_value.read.return_value = b'{"a": 1}'
+        with patch("urllib.request.urlopen", side_effect=[TimeoutError("timed out"), ok]), \
+                patch("time.sleep"):
+            self.assertEqual(bot.fetch_json("https://example.com"), {"a": 1})
+        with patch("urllib.request.urlopen", side_effect=TimeoutError("timed out")), \
+                patch("time.sleep"), self.assertRaises(TimeoutError):
+            bot.fetch_json("https://example.com")
 
     def test_uses_live_values_when_available(self):
         bot.live_values.update(approval=37, gas_price="3.99")
